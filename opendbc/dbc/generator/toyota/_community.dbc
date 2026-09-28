@@ -42,8 +42,14 @@ VAL_ 767 STATE 7 "STATE_AEB_CTRL" 6 "FAULT_INVALID" 5 "FAULT_TIMEOUT" 4 "FAULT_S
 
 BO_ 1880 DEBUG: 8 XXX
  SG_ BLINDSPOTSIDE : 7|8@0+ (1,0) [0|255] "" XXX
+ SG_ PCI : 15|8@0+ (1,0) [0|255] "" XXX
  SG_ SERVICE_ID : 23|8@0+ (1,0) [0|255] "" XXX
+ SG_ LOCAL_ID : 31|8@0+ (1,0) [0|255] "" XXX
+ SG_ DATA_4 : 39|8@0+ (1,0) [0|255] "" XXX
  SG_ BLINDSPOTD1 : 47|8@0+ (1,0) [0|255] "" XXX
  SG_ BLINDSPOTD2 : 55|8@0+ (1,0) [0|255] "" XXX
 
 CM_ "BO_ DEBUG: Response to enhanced BSM polling (0x750 sub-addresses 0x41/0x42). BLINDSPOTD1/D2 are zone codes: 0 idle, ~46-53 for a detection";
+CM_ SG_ 1880 PCI "Lexus IS branch: ISO-TP single-frame length (sunnypilot/car/toyota/bsm.py)";
+CM_ SG_ 1880 LOCAL_ID "Lexus IS branch: local identifier of a 0x61 reply; 0x69 for the blind spot monitor status";
+CM_ SG_ 1880 DATA_4 "Lexus IS branch: d4 of the 0x69 reply, the sensor's mirror-lamp command (left bits 7/6, right bits 5/4)";

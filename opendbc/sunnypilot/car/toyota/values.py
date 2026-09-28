@@ -18,6 +18,7 @@ class ToyotaFlagsSP(IntFlag):
   ENHANCED_BSM = 64
   # Lexus IS branch: car-branch flags use high bits so they cannot collide with flags upstream adds after 32
   TSS2_EPS = 1 << 16
+  LEXUS_IS_BSM = 1 << 17  # the Lexus IS blind spot monitor polling (bsm.py); upstream ENHANCED_BSM (64) is separate
 
 
 # kiBP, kiV for the PCM accel PID with TSS2_SMOOTH
@@ -35,3 +36,4 @@ class ToyotaSafetyFlagsSP:
   UNSUPPORTED_DSU = 1
   GAS_INTERCEPTOR = 2
   ENHANCED_BSM = 4
+  LEXUS_IS_BSM = 8  # Lexus IS branch: the Lexus IS blind spot monitor polling (safety/modes/toyota.h)

@@ -378,7 +378,8 @@ static bool toyota_tx_hook(const CANPacket_t *msg) {
     }
   }
 
-  // UDS: Only tester present ("\x0F\x02\x3E\x00\x00\x00\x00\x00") allowed on diagnostics address
+  // UDS: only tester present ("\x0F\x02\x3E\x00\x00\x00\x00\x00") and sunnypilot's Enhanced BSM requests allowed on
+  // diagnostics address
   if (msg->addr == 0x750U) {
     // this address is sub-addressed. only allow tester present to radar (0xF)
     bool invalid_uds_msg = GET_BYTES_64_LE(msg, 0, 8) != 0x00000000003E020FULL;
@@ -393,6 +394,24 @@ static bool toyota_tx_hook(const CANPacket_t *msg) {
                            (uds_msg == 0x0000000069210242ULL);    // poll right BSM status
       // stock longitudinal gets 0x750 only for BSM: nothing sends radar tester present there
       invalid_uds_msg = safety_setup.toyota_stock_longitudinal ? !bsm_msg : (invalid_uds_msg && !bsm_msg);
+    }
+
+    // Lexus IS branch: the Lexus IS blind spot monitor polling (opendbc/sunnypilot/car/toyota/bsm.py), left 0x41 and
+    // right 0x42: session 0x60, read local identifier 0x69, back to the default session. Exactly these six requests.
+    // With stock longitudinal 0x750 is on the TX list only for these requests (no radar tester present)
+    if (safety_setup.toyota_lexus_is_bsm) {
+      const uint64_t uds_msg = GET_BYTES_64_LE(msg, 0, 8);
+      const bool lexus_is_bsm_msg = (uds_msg == 0x0000000060100241ULL) || (uds_msg == 0x0000000069210241ULL) ||
+                                    (uds_msg == 0x0000000001100241ULL) ||
+                                    (uds_msg == 0x0000000060100242ULL) || (uds_msg == 0x0000000069210242ULL) ||
+                                    (uds_msg == 0x0000000001100242ULL);
+      if (lexus_is_bsm_msg) {
+        invalid_uds_msg = false;
+      } else if (safety_setup.toyota_stock_longitudinal && !safety_setup.toyota_enhanced_bsm) {
+        invalid_uds_msg = true;
+      } else {
+        // openpilot longitudinal: the radar tester present check above stands
+      }
     }
 
     if (invalid_uds_msg) {
@@ -448,6 +467,7 @@ static safety_config toyota_init(uint16_t param) {
   const uint16_t TOYOTA_PARAM_SP_UNSUPPORTED_DSU = 1;
   const uint16_t TOYTOA_PARAM_SP_GAS_INTERCEPTOR = 2;
   const uint16_t TOYOTA_PARAM_SP_ENHANCED_BSM = 4;
+  const uint16_t TOYOTA_PARAM_SP_LEXUS_IS_BSM = 8;  // Lexus IS branch
 
 #ifdef ALLOW_DEBUG
   const uint32_t TOYOTA_PARAM_SECOC = 8UL << TOYOTA_PARAM_OFFSET;
@@ -463,6 +483,10 @@ static safety_config toyota_init(uint16_t param) {
   const bool toyota_unsupported_dsu = GET_FLAG(safety_setup.current_safety_param_sp, TOYOTA_PARAM_SP_UNSUPPORTED_DSU);
   safety_setup.enable_gas_interceptor = GET_FLAG(safety_setup.current_safety_param_sp, TOYTOA_PARAM_SP_GAS_INTERCEPTOR);
   safety_setup.toyota_enhanced_bsm = GET_FLAG(safety_setup.current_safety_param_sp, TOYOTA_PARAM_SP_ENHANCED_BSM);
+  // Lexus IS branch: the Lexus IS blind spot monitor polling is only defined for the UNSUPPORTED_DSU cars; the bit alone
+  // does nothing
+  safety_setup.toyota_lexus_is_bsm = toyota_unsupported_dsu &&
+                                     GET_FLAG(safety_setup.current_safety_param_sp, TOYOTA_PARAM_SP_LEXUS_IS_BSM);
 
   // gas interceptor should not be used if openpilot is not controlling longitudinal or is a TSK car
   if (safety_setup.toyota_stock_longitudinal || safety_setup.toyota_secoc) {
@@ -534,7 +558,9 @@ static safety_config toyota_init(uint16_t param) {
     }
   }
 
-  if (safety_setup.toyota_enhanced_bsm && safety_setup.toyota_stock_longitudinal && !safety_setup.toyota_secoc) {
+  // Lexus IS branch: the Lexus IS blind spot monitor polling uses the same list
+  if ((safety_setup.toyota_enhanced_bsm || safety_setup.toyota_lexus_is_bsm) && safety_setup.toyota_stock_longitudinal &&
+      !safety_setup.toyota_secoc) {
     SET_TX_MSGS(TOYOTA_STOCK_LONG_ENHANCED_BSM_TX_MSGS, ret);
   }
 

@@ -21,15 +21,36 @@ TOYOTA_COMMON_LONG_TX_MSGS = [[0x283, 0], [0x2E6, 0], [0x2E7, 0], [0x33E, 0], [0
                               [0x750, 0]]  # radar diagnostic address
 GAS_INTERCEPTOR_TX_MSGS = [[0x200, 0]]
 RSA_TX_MSGS = [[0x489, 0], [0x48A, 0]]  # RSA1, RSA2: UNSUPPORTED_DSU with openpilot longitudinal, no interceptor
+BSM_TX_MSGS = [[0x750, 0]]  # Lexus IS BSM on UNSUPPORTED_DSU with stock longitudinal (op long lists already have it)
+
+# Lexus IS branch: the only Lexus IS blind spot monitor requests the panda allows (sunnypilot/car/toyota/bsm.py)
+BSM_REQUESTS = [bytes([sensor]) + request for sensor in (0x41, 0x42)
+                for request in (b"\x02\x10\x60\x00\x00\x00\x00", b"\x02\x21\x69\x00\x00\x00\x00", b"\x02\x10\x01\x00\x00\x00\x00")]
+LEXUS_IS_BSM_SP = ToyotaSafetyFlagsSP.UNSUPPORTED_DSU | ToyotaSafetyFlagsSP.LEXUS_IS_BSM
 
 UNSUPPORTED_DSU = [
   {"SAFETY_PARAM_SP": ToyotaSafetyFlagsSP.DEFAULT},
   {"SAFETY_PARAM_SP": ToyotaSafetyFlagsSP.UNSUPPORTED_DSU},
+  {"SAFETY_PARAM_SP": ToyotaSafetyFlagsSP.LEXUS_IS_BSM},  # the bit alone does nothing
+  {"SAFETY_PARAM_SP": LEXUS_IS_BSM_SP},
+]
+
+# stock longitudinal: with the Lexus IS BSM, UNSUPPORTED_DSU cars get the diagnostic address for the BSM requests only
+UNSUPPORTED_DSU_STOCK_LONG = [
+  {"SAFETY_PARAM_SP": ToyotaSafetyFlagsSP.DEFAULT},
+  {"SAFETY_PARAM_SP": ToyotaSafetyFlagsSP.UNSUPPORTED_DSU},
+  {"SAFETY_PARAM_SP": ToyotaSafetyFlagsSP.LEXUS_IS_BSM},  # the bit alone does nothing
+  {"SAFETY_PARAM_SP": LEXUS_IS_BSM_SP, "TX_MSGS": TOYOTA_COMMON_TX_MSGS + BSM_TX_MSGS},
 ]
 # openpilot longitudinal without a gas interceptor: UNSUPPORTED_DSU adds RSA1/RSA2, which are then not forwarded
 UNSUPPORTED_DSU_LONG = [
   {"SAFETY_PARAM_SP": ToyotaSafetyFlagsSP.DEFAULT},
   {"SAFETY_PARAM_SP": ToyotaSafetyFlagsSP.UNSUPPORTED_DSU,
+   "TX_MSGS": TOYOTA_COMMON_TX_MSGS + TOYOTA_COMMON_LONG_TX_MSGS + RSA_TX_MSGS,
+   "RELAY_MALFUNCTION_ADDRS": {0: (0x2E4, 0x191, 0x412, 0x343, 0x489, 0x48A)},
+   "FWD_BLACKLISTED_ADDRS": {2: [0x2E4, 0x412, 0x191, 0x343, 0x489, 0x48A]}},
+  {"SAFETY_PARAM_SP": ToyotaSafetyFlagsSP.LEXUS_IS_BSM},  # the bit alone does nothing
+  {"SAFETY_PARAM_SP": LEXUS_IS_BSM_SP,
    "TX_MSGS": TOYOTA_COMMON_TX_MSGS + TOYOTA_COMMON_LONG_TX_MSGS + RSA_TX_MSGS,
    "RELAY_MALFUNCTION_ADDRS": {0: (0x2E4, 0x191, 0x412, 0x343, 0x489, 0x48A)},
    "FWD_BLACKLISTED_ADDRS": {2: [0x2E4, 0x412, 0x191, 0x343, 0x489, 0x48A]}},
@@ -126,7 +147,8 @@ class TestToyotaSafetyBase(common.CarSafetyTest, common.LongitudinalAccelSafetyT
   def test_enhanced_bsm(self):
     addr_allowed = not self.SAFETY_PARAM & (ToyotaSafetyFlags.STOCK_LONGITUDINAL | ToyotaSafetyFlags.SECOC)
     stock_long_bsm = bool(self.SAFETY_PARAM & ToyotaSafetyFlags.STOCK_LONGITUDINAL) and not self.SAFETY_PARAM & ToyotaSafetyFlags.SECOC
-    base_param_sp = self._safety_param_sp & ~ToyotaSafetyFlagsSP.ENHANCED_BSM
+    # Lexus IS branch: also clear the Lexus IS BSM bit, so this tests upstream's Enhanced BSM alone
+    base_param_sp = self._safety_param_sp & ~(ToyotaSafetyFlagsSP.ENHANCED_BSM | ToyotaSafetyFlagsSP.LEXUS_IS_BSM)
 
     valid_msgs = [
       b"\x41\x02\x10\x60\x00\x00\x00\x00",  # enable left
@@ -166,6 +188,24 @@ class TestToyotaSafetyBase(common.CarSafetyTest, common.LongitudinalAccelSafetyT
       self.safety.set_current_safety_param_sp(self._safety_param_sp)
       self.safety.set_safety_hooks(self.SAFETY_MODEL, self.SAFETY_PARAM)
       self.safety.init_tests()
+
+  def test_lexus_is_bsm(self):
+    # Lexus IS branch: the Lexus IS BSM requests, only with UNSUPPORTED_DSU and LEXUS_IS_BSM, wherever 0x750 is in the TX list
+    lexus_is_bsm = (self.SAFETY_PARAM_SP & LEXUS_IS_BSM_SP) == LEXUS_IS_BSM_SP and [0x750, 0] in self.TX_MSGS
+    for controls_allowed in (False, True):
+      self.safety.set_controls_allowed(controls_allowed)
+      for msg in BSM_REQUESTS:
+        self.assertEqual(lexus_is_bsm, self._tx(libsafety_py.make_CANPacket(0x750, 0, msg)), msg.hex())
+        # every single-bit change of a request is refused
+        for i in range(len(msg) * 8):
+          mutated = bytearray(msg)
+          mutated[i // 8] ^= 1 << (i % 8)
+          self.assertFalse(self._tx(libsafety_py.make_CANPacket(0x750, 0, bytes(mutated))), mutated.hex())
+      # other sub-addresses, sessions and services are refused
+      for msg in (b"\x40\x02\x21\x69\x00\x00\x00\x00", b"\x43\x02\x10\x60\x00\x00\x00\x00",
+                  b"\x41\x02\x10\x03\x00\x00\x00\x00", b"\x42\x02\x3e\x00\x00\x00\x00\x00",
+                  b"\x41\x02\x11\x01\x00\x00\x00\x00", b"\x0f\x02\x10\x60\x00\x00\x00\x00"):
+        self.assertFalse(self._tx(libsafety_py.make_CANPacket(0x750, 0, msg)), msg.hex())
 
   def test_block_aeb(self):
     for controls_allowed in (True, False):
@@ -440,7 +480,7 @@ class TestToyotaStockLongitudinalBase(TestToyotaSafetyBase):
         self.assertFalse(self._tx(self._accel_msg_343(accel)))
         should_tx = np.isclose(accel, self.INACTIVE_ACCEL, atol=0.0001)
         self.assertEqual(should_tx, self._tx(self._accel_msg_343(accel, cancel_req=1)))
-@parameterized_class(UNSUPPORTED_DSU)
+@parameterized_class(UNSUPPORTED_DSU_STOCK_LONG)
 class TestToyotaStockLongitudinalTorque(TestToyotaStockLongitudinalBase, TestToyotaSafetyTorque):
 
   @property
