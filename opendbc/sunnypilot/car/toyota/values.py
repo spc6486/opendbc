@@ -17,6 +17,7 @@ class ToyotaFlagsSP(IntFlag):
   TSS2_SMOOTH = 32
   # Lexus IS branch: car-branch flags use high bits so they cannot collide with flags upstream adds after 32
   TSS2_EPS = 1 << 16
+  ENHANCED_BSM = 1 << 17
 
 
 # kiBP, kiV for the PCM accel PID with TSS2_SMOOTH
@@ -33,3 +34,4 @@ class ToyotaSafetyFlagsSP:
   DEFAULT = 0
   UNSUPPORTED_DSU = 1
   GAS_INTERCEPTOR = 2
+  ENHANCED_BSM = 4
