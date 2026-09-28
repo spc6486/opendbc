@@ -15,10 +15,18 @@ class ToyotaFlagsSP(IntFlag):
   STOCK_LONGITUDINAL = 8
   STOP_AND_GO_HACK = 16
   TSS2_SMOOTH = 32
+  # Lexus IS branch: car-branch flags use high bits so they cannot collide with flags upstream adds after 32
+  TSS2_EPS = 1 << 16
 
 
 # kiBP, kiV for the PCM accel PID with TSS2_SMOOTH
 TSS2_SMOOTH_KI = ([0., 3., 5., 10., 25., 36.], [0.46, 0.46, 0.31, 0.22, 0.20, 0.19])
+
+# DBCs that define the stock 5-byte EPS_STATUS, mapped to the variant with the 8-byte EPS_STATUS a TSS2 power-steering
+# ECU sends (checksum in the last byte). carstate parses with the variant when ToyotaFlagsSP.TSS2_EPS is detected.
+TSS2_EPS_DBC = {
+  "toyota_tnga_k_pt_generated": "toyota_tnga_k_tss2_eps_pt_generated",
+}
 
 
 class ToyotaSafetyFlagsSP:
