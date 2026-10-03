@@ -19,6 +19,8 @@ class ToyotaFlagsSP(IntFlag):
   # Lexus IS branch: car-branch flags use high bits so they cannot collide with flags upstream adds after 32
   TSS2_EPS = 1 << 16
   LEXUS_IS_BSM = 1 << 17  # the Lexus IS blind spot monitor polling (bsm.py); upstream ENHANCED_BSM (64) is separate
+  RSA = 1 << 18       # road-sign display from the navigation speed limit (rsa.py); set on UNSUPPORTED_DSU cars
+  LDA_MADS = 1 << 19  # LDA button pauses/resumes MADS, cluster LKA indicator follows MADS (mads.py); set on UNSUPPORTED_DSU cars
 
 
 # kiBP, kiV for the PCM accel PID with TSS2_SMOOTH
