@@ -211,3 +211,5 @@ def _initialize_toyota(CP: structs.CarParams, CP_SP: structs.CarParamsSP, params
       CP.flags &= ~ToyotaFlags.HAS_BSM.value  # Enhanced BSM is set only on the Lexus IS, which has no other BSM source (not TSS2)
     if int(params_dict.get("LexusIsGearPacketRate", 1)) == 0:
       CP_SP.flags &= ~ToyotaFlagsSP.GEAR_PACKET_1HZ.value
+    if int(params_dict.get("LexusIsEngageCancelGrace", 1)) == 0:
+      CP_SP.flags &= ~ToyotaFlagsSP.ENGAGE_CANCEL_GRACE.value
