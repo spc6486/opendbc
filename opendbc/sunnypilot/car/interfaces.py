@@ -215,3 +215,5 @@ def _initialize_toyota(CP: structs.CarParams, CP_SP: structs.CarParamsSP, params
       CP_SP.flags &= ~ToyotaFlagsSP.LEXUS_IS_BSM.value
       CP_SP.safetyParam &= ~ToyotaSafetyFlagsSP.LEXUS_IS_BSM
       CP.flags &= ~ToyotaFlags.HAS_BSM.value  # the Lexus IS BSM is set only on the Lexus IS, which has no other BSM source (not TSS2)
+    if int(params_dict.get("LexusIsGearPacketRate", 1)) == 0:
+      CP_SP.flags &= ~ToyotaFlagsSP.GEAR_PACKET_1HZ.value

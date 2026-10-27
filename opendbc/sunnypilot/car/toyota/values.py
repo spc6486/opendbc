@@ -21,6 +21,7 @@ class ToyotaFlagsSP(IntFlag):
   LEXUS_IS_BSM = 1 << 17  # the Lexus IS blind spot monitor polling (bsm.py); upstream ENHANCED_BSM (64) is separate
   RSA = 1 << 18       # road-sign display from the navigation speed limit (rsa.py); set on UNSUPPORTED_DSU cars
   LDA_MADS = 1 << 19  # LDA button pauses/resumes MADS, cluster LKA indicator follows MADS (mads.py); set on UNSUPPORTED_DSU cars
+  GEAR_PACKET_1HZ = 1 << 20  # carstate declares GEAR_PACKET at 1 Hz instead of learning its rate; set on UNSUPPORTED_DSU cars
 
 
 # kiBP, kiV for the PCM accel PID with TSS2_SMOOTH
