@@ -378,8 +378,7 @@ static bool toyota_tx_hook(const CANPacket_t *msg) {
     }
   }
 
-  // UDS: only tester present ("\x0F\x02\x3E\x00\x00\x00\x00\x00") and sunnypilot's Enhanced BSM requests allowed on
-  // diagnostics address
+  // UDS: Only tester present ("\x0F\x02\x3E\x00\x00\x00\x00\x00") allowed on diagnostics address
   if (msg->addr == 0x750U) {
     // this address is sub-addressed. only allow tester present to radar (0xF)
     bool invalid_uds_msg = GET_BYTES_64_LE(msg, 0, 8) != 0x00000000003E020FULL;
@@ -396,15 +395,14 @@ static bool toyota_tx_hook(const CANPacket_t *msg) {
       invalid_uds_msg = safety_setup.toyota_stock_longitudinal ? !bsm_msg : (invalid_uds_msg && !bsm_msg);
     }
 
-    // Lexus IS branch: the Lexus IS blind spot monitor polling (opendbc/sunnypilot/car/toyota/bsm.py), left 0x41 and
-    // right 0x42: session 0x60, read local identifier 0x69, back to the default session. Exactly these six requests.
-    // With stock longitudinal 0x750 is on the TX list only for these requests (no radar tester present)
+    // Lexus IS branch: the Lexus IS blind spot monitor polling (opendbc/sunnypilot/car/toyota/bsm.py) reads the
+    // sensors, left 0x41 and right 0x42, with read data by local identifier 0x69 in the default session. Exactly these
+    // two requests; no session change. With stock longitudinal 0x750 is on the TX list only for these requests (no radar
+    // tester present)
     if (safety_setup.toyota_lexus_is_bsm) {
       const uint64_t uds_msg = GET_BYTES_64_LE(msg, 0, 8);
-      const bool lexus_is_bsm_msg = (uds_msg == 0x0000000060100241ULL) || (uds_msg == 0x0000000069210241ULL) ||
-                                    (uds_msg == 0x0000000001100241ULL) ||
-                                    (uds_msg == 0x0000000060100242ULL) || (uds_msg == 0x0000000069210242ULL) ||
-                                    (uds_msg == 0x0000000001100242ULL);
+      const bool lexus_is_bsm_msg = (uds_msg == 0x0000000069210241ULL) ||   // 41 02 21 69
+                                    (uds_msg == 0x0000000069210242ULL);     // 42 02 21 69
       if (lexus_is_bsm_msg) {
         invalid_uds_msg = false;
       } else if (safety_setup.toyota_stock_longitudinal && !safety_setup.toyota_enhanced_bsm) {
