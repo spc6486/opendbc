@@ -194,8 +194,8 @@ class TestBsmController(unittest.TestCase):
     self.assertFalse(any(cc.create_bsm_msgs(None, f) for f in range(3 * BSM_START_FRAME)))
 
   def test_panda_allows_these(self):
-    # every request passes the panda with the flags interface.py sets, none without them; the session requests the
-    # panda still allows are never sent
+    # every request passes the panda with the flags interface.py sets, none without them; the session requests (no longer
+    # sent) are refused either way
     def speed(frame):
       return DRIVING if (frame // 1000) % 2 == 0 else 0.
 
@@ -209,8 +209,10 @@ class TestBsmController(unittest.TestCase):
         param = 77 | (2 << 8 if stock_long else 0)   # Lexus IS EPS factor, TOYOTA_PARAM_STOCK_LONGITUDINAL
         safety.set_safety_hooks(CarParams.SafetyModel.toyota, param)
         safety.init_tests()
-        for dat in requests | set(SESSION.values()) | set(CLOSE.values()):
+        for dat in requests:
           self.assertEqual(allowed, safety.safety_tx_hook(libsafety_py.make_CANPacket(0x750, 0, dat)), (sp, stock_long, dat.hex()))
+        for dat in set(SESSION.values()) | set(CLOSE.values()):
+          self.assertFalse(safety.safety_tx_hook(libsafety_py.make_CANPacket(0x750, 0, dat)), (sp, stock_long, dat.hex()))
 
 
 class TestBsmInterface(unittest.TestCase):

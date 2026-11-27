@@ -24,8 +24,10 @@ RSA_TX_MSGS = [[0x489, 0], [0x48A, 0]]  # RSA1, RSA2: UNSUPPORTED_DSU with openp
 BSM_TX_MSGS = [[0x750, 0]]  # Enhanced BSM on UNSUPPORTED_DSU with stock longitudinal (op long lists already have it)
 
 # Enhanced BSM: the only blind spot monitor requests the panda allows (sunnypilot/car/toyota/bsm.py)
-BSM_REQUESTS = [bytes([sensor]) + request for sensor in (0x41, 0x42)
-                for request in (b"\x02\x10\x60\x00\x00\x00\x00", b"\x02\x21\x69\x00\x00\x00\x00", b"\x02\x10\x01\x00\x00\x00\x00")]
+BSM_REQUESTS = [bytes([sensor]) + b"\x02\x21\x69\x00\x00\x00\x00" for sensor in (0x41, 0x42)]
+# session changes the panda refuses (session 0x60 made the mirror lamps fire on roadside objects; bsm.py stays in the default session)
+BSM_SESSION_REQUESTS = [bytes([sensor]) + request for sensor in (0x41, 0x42)
+                        for request in (b"\x02\x10\x60\x00\x00\x00\x00", b"\x02\x10\x01\x00\x00\x00\x00")]
 ENHANCED_BSM_SP = ToyotaSafetyFlagsSP.UNSUPPORTED_DSU | ToyotaSafetyFlagsSP.ENHANCED_BSM
 
 UNSUPPORTED_DSU = [
@@ -150,8 +152,8 @@ class TestToyotaSafetyBase(common.CarSafetyTest, common.LongitudinalAccelSafetyT
           mutated = bytearray(msg)
           mutated[i // 8] ^= 1 << (i % 8)
           self.assertFalse(self._tx(libsafety_py.make_CANPacket(0x750, 0, bytes(mutated))), mutated.hex())
-      # other sub-addresses, sessions and services are refused
-      for msg in (b"\x40\x02\x21\x69\x00\x00\x00\x00", b"\x43\x02\x10\x60\x00\x00\x00\x00",
+      # other sub-addresses, sessions and services are refused, incl. the session changes an earlier Enhanced BSM used
+      for msg in (*BSM_SESSION_REQUESTS, b"\x40\x02\x21\x69\x00\x00\x00\x00", b"\x43\x02\x10\x60\x00\x00\x00\x00",
                   b"\x41\x02\x10\x03\x00\x00\x00\x00", b"\x42\x02\x3e\x00\x00\x00\x00\x00",
                   b"\x41\x02\x11\x01\x00\x00\x00\x00", b"\x0f\x02\x10\x60\x00\x00\x00\x00"):
         self.assertFalse(self._tx(libsafety_py.make_CANPacket(0x750, 0, msg)), msg.hex())

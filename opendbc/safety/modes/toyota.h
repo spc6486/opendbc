@@ -393,12 +393,10 @@ static bool toyota_tx_hook(const CANPacket_t *msg) {
     const bool radar_tester_present = (uds_head == 0x003E020FU) && uds_tail_zero && !toyota_stock_longitudinal;
 
     // sunnypilot: Enhanced BSM (opendbc/sunnypilot/car/toyota/bsm.py) polls the blind spot monitor sensors, left 0x41
-    // and right 0x42: session 0x60, read local identifier 0x69, back to the default session. Exactly these six requests
+    // and right 0x42, with read data by local identifier 0x69 in the default session. Exactly these two requests; no
+    // session change is allowed
     const bool bsm_request = toyota_enhanced_bsm && uds_tail_zero &&
-                             ((uds_head == 0x60100241U) || (uds_head == 0x69210241U) ||   // 41 02 10 60, 41 02 21 69
-                              (uds_head == 0x01100241U) ||                                // 41 02 10 01
-                              (uds_head == 0x60100242U) || (uds_head == 0x69210242U) ||   // 42 02 10 60, 42 02 21 69
-                              (uds_head == 0x01100242U));                                 // 42 02 10 01
+                             ((uds_head == 0x69210241U) || (uds_head == 0x69210242U));   // 41 02 21 69, 42 02 21 69
 
     if (!radar_tester_present && !bsm_request) {
       tx = false;
