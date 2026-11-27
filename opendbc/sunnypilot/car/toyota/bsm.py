@@ -19,7 +19,7 @@ from opendbc.sunnypilot.car.toyota.values import ToyotaFlagsSP
 # The sensors answer diagnostic requests on 0x750 (sub-addressed; left 0x41, right 0x42), replies on 0x758. Each sensor
 # is read with KWP2000 read data by local identifier 0x69 (41 02 21 69 ...) every 20 control frames, left and right 10
 # frames apart, in the default diagnostic session, as Toyota's Techstream reads it (data list "Blind Spot Monitor
-# Master"/"Slave"). No session is requested: the sensors keep their factory behaviour. (Session 0x60, used by
+# Master"/"Slave"). No session is requested: the sensors keep their factory behavior. (Session 0x60, used by
 # dragonpilot's Enhanced BSM and by this branch before, made the mirror lamps light for almost any roadside object.)
 #
 # The positive reply is 4x 06 61 69 d4 d5 d6 d7. d4 holds the sensor's own mirror-lamp command (Techstream's decode,

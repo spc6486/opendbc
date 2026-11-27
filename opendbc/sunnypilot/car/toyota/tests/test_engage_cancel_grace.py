@@ -82,7 +82,7 @@ class TestEngageCancelGraceUnit(unittest.TestCase):
       g.update(False, False, False)
       g.update(True, True, False)
     self.assertEqual(len(logs.output), 2)
-    self.assertIn("lexus_is_engage_cancel_withheld", logs.output[0])
+    self.assertTrue("lexus_is_engage_cancel_withheld" in logs.output[0])
 
   def test_cruise_off_resets(self):
     g = EngageCancelGrace(True)

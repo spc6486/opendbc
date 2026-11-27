@@ -195,7 +195,7 @@ class TestSteerRateGap(unittest.TestCase):
     doubled = list(frames)
     first_gap = frames.index(None)
     doubled[first_gap] = frames[first_gap - 1]
-    self.assertIn(first_gap, panda_rejects(make_interface(), doubled, lat))
+    self.assertTrue(first_gap in panda_rejects(make_interface(), doubled, lat))
 
 
 if __name__ == "__main__":

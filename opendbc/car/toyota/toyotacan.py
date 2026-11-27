@@ -114,7 +114,7 @@ def create_ui_command(packer, steer, chime, left_line, right_line, left_lane_dep
                       lkas_status=None):
   # sunnypilot: lkas_status drives the cluster LKA indicator like the factory LDA indicator (0 off, 1 white,
   # 2 green); lane lines are hidden when the indicator is off, as the factory does with LDA off.
-  # None keeps the stock behaviour (indicator always white, lines always drawn).
+  # None keeps the stock behavior (indicator always white, lines always drawn).
   lines_visible = lkas_status is None or lkas_status != 0
   values = {
     "TWO_BEEPS": chime,

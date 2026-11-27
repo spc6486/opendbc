@@ -52,7 +52,7 @@ class MadsCarController:
          1 white  - MADS enabled but not steering right now (standstill, steer fault, ...)
          0 off    - MADS disabled (cruise MAIN off) or paused (LDA button, P/R/N), i.e. it will not steer until
                     resumed -- the factory button likewise turns the indicator off
-       None keeps the stock always-white behaviour when MADS is not available."""
+       None keeps the stock always-white behavior when MADS is not available."""
     if not self.mads.enable_mads:
       return None
     if self.mads.lat_active:
