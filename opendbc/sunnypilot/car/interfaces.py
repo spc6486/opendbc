@@ -209,6 +209,7 @@ def _initialize_toyota(CP: structs.CarParams, CP_SP: structs.CarParamsSP, params
     # panda safety config are built from these params
     if int(params_dict.get("LexusIsRsa", 1)) == 0:
       CP_SP.flags &= ~ToyotaFlagsSP.RSA.value
+      CP_SP.safetyParam &= ~ToyotaSafetyFlagsSP.LEXUS_IS_RSA  # the panda keeps upstream's TX list and forwarding
     if int(params_dict.get("LexusIsLdaMads", 1)) == 0:
       CP_SP.flags &= ~ToyotaFlagsSP.LDA_MADS.value
     if int(params_dict.get("LexusIsEnhancedBsm", 1)) == 0 and CP_SP.flags & ToyotaFlagsSP.LEXUS_IS_BSM:

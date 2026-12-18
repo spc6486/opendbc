@@ -129,7 +129,7 @@ class CarInterface(CarInterfaceBase):
   def _get_params_sp(stock_cp: structs.CarParams, ret: structs.CarParamsSP, candidate, fingerprint: dict[int, dict[int, int]],
                      car_fw: list[structs.CarParams.CarFw], alpha_long: bool, is_release_sp: bool, docs: bool) -> structs.CarParamsSP:
     if candidate in UNSUPPORTED_DSU_CAR:
-      ret.safetyParam |= ToyotaSafetyFlagsSP.UNSUPPORTED_DSU
+      ret.safetyParam |= ToyotaSafetyFlagsSP.UNSUPPORTED_DSU | ToyotaSafetyFlagsSP.LEXUS_IS_RSA  # LEXUS_IS_RSA with RSA
       # on by default; sunnypilot's per-feature settings can clear them (sunnypilot/car/interfaces.py, _initialize_toyota)
       ret.flags |= ToyotaFlagsSP.RSA.value | ToyotaFlagsSP.LDA_MADS.value | ToyotaFlagsSP.GEAR_PACKET_1HZ.value | \
                    ToyotaFlagsSP.ENGAGE_CANCEL_GRACE.value

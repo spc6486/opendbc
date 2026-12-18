@@ -42,6 +42,7 @@ class TestLexusIsSettings(unittest.TestCase):
     for name, flag in FEATURES.items():
       self.assertTrue(CP_SP.flags & flag, name)
     self.assertTrue(CP_SP.safetyParam & ToyotaSafetyFlagsSP.LEXUS_IS_BSM)
+    self.assertTrue(CP_SP.safetyParam & ToyotaSafetyFlagsSP.LEXUS_IS_RSA)
     self.assertTrue(CP.flags & ToyotaFlags.HAS_BSM)
     self.assertTrue(ci.CC.rsa_tx and ci.CS.rsa_nav)
     self.assertTrue(ci.CS.lkas_status_mads)
@@ -62,7 +63,9 @@ class TestLexusIsSettings(unittest.TestCase):
             self.assertTrue(CP_SP.flags & other_flag, other)
 
   def test_rsa_off(self):
-    _, _, ci = build(settings={"LexusIsRsa": 0})
+    _, CP_SP, ci = build(settings={"LexusIsRsa": 0})
+    self.assertFalse(CP_SP.safetyParam & ToyotaSafetyFlagsSP.LEXUS_IS_RSA)  # the panda keeps upstream's TX list and forwarding
+    self.assertTrue(CP_SP.safetyParam & ToyotaSafetyFlagsSP.UNSUPPORTED_DSU)
     self.assertFalse(ci.CC.rsa_tx)
     self.assertFalse(ci.CS.rsa_nav)
 
@@ -112,6 +115,7 @@ class TestLexusIsSettings(unittest.TestCase):
       CP, CP_SP, _ = build(CAR.TOYOTA_RAV4, settings=settings, bsm_sensor=False)
       for name, flag in FEATURES.items():
         self.assertFalse(CP_SP.flags & flag, name)
+      self.assertFalse(CP_SP.safetyParam & (ToyotaSafetyFlagsSP.LEXUS_IS_RSA | ToyotaSafetyFlagsSP.LEXUS_IS_BSM))
 
 
 if __name__ == "__main__":

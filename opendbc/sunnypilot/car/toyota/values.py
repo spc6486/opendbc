@@ -48,3 +48,4 @@ class ToyotaSafetyFlagsSP:
   GAS_INTERCEPTOR = 2
   ENHANCED_BSM = 4
   LEXUS_IS_BSM = 8  # Lexus IS branch: the Lexus IS blind spot monitor polling (safety/modes/toyota.h)
+  LEXUS_IS_RSA = 16  # Lexus IS branch: RSA1/RSA2 from openpilot (rsa.py); without it the panda's lists are upstream's

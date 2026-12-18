@@ -437,8 +437,8 @@ static safety_config toyota_init(uint16_t param) {
     TOYOTA_COMMON_SECOC_LONG_TX_MSGS
   };
 
-  // sunnypilot: with openpilot longitudinal, UNSUPPORTED_DSU cars also send the cluster's road-sign frames RSA1 and
-  // RSA2 (opendbc/sunnypilot/car/toyota/rsa.py); check_relay stops forwarding the camera's copies
+  // Lexus IS branch: with openpilot longitudinal, UNSUPPORTED_DSU cars with LEXUS_IS_RSA also send the cluster's
+  // road-sign frames RSA1 and RSA2 (opendbc/sunnypilot/car/toyota/rsa.py); check_relay stops forwarding the camera's copies
   static const CanMsg TOYOTA_UNSUPPORTED_DSU_LONG_TX_MSGS[] = {
     TOYOTA_COMMON_LONG_TX_MSGS
     {0x489, 0, 8, .check_relay = true}, {0x48A, 0, 8, .check_relay = true},  // RSA1, RSA2
@@ -466,6 +466,7 @@ static safety_config toyota_init(uint16_t param) {
   const uint16_t TOYTOA_PARAM_SP_GAS_INTERCEPTOR = 2;
   const uint16_t TOYOTA_PARAM_SP_ENHANCED_BSM = 4;
   const uint16_t TOYOTA_PARAM_SP_LEXUS_IS_BSM = 8;  // Lexus IS branch
+  const uint16_t TOYOTA_PARAM_SP_LEXUS_IS_RSA = 16;  // Lexus IS branch
 
 #ifdef ALLOW_DEBUG
   const uint32_t TOYOTA_PARAM_SECOC = 8UL << TOYOTA_PARAM_OFFSET;
@@ -501,7 +502,7 @@ static safety_config toyota_init(uint16_t param) {
   } else {
     if (safety_setup.toyota_stock_longitudinal) {
       SET_TX_MSGS(TOYOTA_TX_MSGS, ret);
-    } else if (toyota_unsupported_dsu) {
+    } else if (toyota_unsupported_dsu && GET_FLAG(safety_setup.current_safety_param_sp, TOYOTA_PARAM_SP_LEXUS_IS_RSA)) {
       SET_TX_MSGS(TOYOTA_UNSUPPORTED_DSU_LONG_TX_MSGS, ret);
     } else {
       SET_TX_MSGS(TOYOTA_LONG_TX_MSGS, ret);

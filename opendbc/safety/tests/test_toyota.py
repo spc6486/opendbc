@@ -45,18 +45,20 @@ UNSUPPORTED_DSU_STOCK_LONG = [
   {"SAFETY_PARAM_SP": ToyotaSafetyFlagsSP.LEXUS_IS_BSM},  # the bit alone does nothing
   {"SAFETY_PARAM_SP": LEXUS_IS_BSM_SP, "TX_MSGS": TOYOTA_COMMON_TX_MSGS + BSM_TX_MSGS},
 ]
-# openpilot longitudinal without a gas interceptor: UNSUPPORTED_DSU adds RSA1/RSA2, which are then not forwarded
+# openpilot longitudinal without a gas interceptor: UNSUPPORTED_DSU with LEXUS_IS_RSA adds RSA1/RSA2, which are then not
+# forwarded; without LEXUS_IS_RSA (the setting LexusIsRsa off) the lists are upstream's
+RSA_LONG = {"TX_MSGS": TOYOTA_COMMON_TX_MSGS + TOYOTA_COMMON_LONG_TX_MSGS + RSA_TX_MSGS,
+            "RELAY_MALFUNCTION_ADDRS": {0: (0x2E4, 0x191, 0x412, 0x343, 0x489, 0x48A)},
+            "FWD_BLACKLISTED_ADDRS": {2: [0x2E4, 0x412, 0x191, 0x343, 0x489, 0x48A]}}
+LEXUS_IS_RSA_SP = ToyotaSafetyFlagsSP.UNSUPPORTED_DSU | ToyotaSafetyFlagsSP.LEXUS_IS_RSA
 UNSUPPORTED_DSU_LONG = [
   {"SAFETY_PARAM_SP": ToyotaSafetyFlagsSP.DEFAULT},
-  {"SAFETY_PARAM_SP": ToyotaSafetyFlagsSP.UNSUPPORTED_DSU,
-   "TX_MSGS": TOYOTA_COMMON_TX_MSGS + TOYOTA_COMMON_LONG_TX_MSGS + RSA_TX_MSGS,
-   "RELAY_MALFUNCTION_ADDRS": {0: (0x2E4, 0x191, 0x412, 0x343, 0x489, 0x48A)},
-   "FWD_BLACKLISTED_ADDRS": {2: [0x2E4, 0x412, 0x191, 0x343, 0x489, 0x48A]}},
+  {"SAFETY_PARAM_SP": ToyotaSafetyFlagsSP.UNSUPPORTED_DSU},  # RSA off: upstream
+  {"SAFETY_PARAM_SP": ToyotaSafetyFlagsSP.LEXUS_IS_RSA},  # the bit alone does nothing
+  {"SAFETY_PARAM_SP": LEXUS_IS_RSA_SP, **RSA_LONG},
   {"SAFETY_PARAM_SP": ToyotaSafetyFlagsSP.LEXUS_IS_BSM},  # the bit alone does nothing
-  {"SAFETY_PARAM_SP": LEXUS_IS_BSM_SP,
-   "TX_MSGS": TOYOTA_COMMON_TX_MSGS + TOYOTA_COMMON_LONG_TX_MSGS + RSA_TX_MSGS,
-   "RELAY_MALFUNCTION_ADDRS": {0: (0x2E4, 0x191, 0x412, 0x343, 0x489, 0x48A)},
-   "FWD_BLACKLISTED_ADDRS": {2: [0x2E4, 0x412, 0x191, 0x343, 0x489, 0x48A]}},
+  {"SAFETY_PARAM_SP": LEXUS_IS_BSM_SP},  # RSA off: upstream's long list (it has 0x750)
+  {"SAFETY_PARAM_SP": LEXUS_IS_BSM_SP | LEXUS_IS_RSA_SP, **RSA_LONG},
 ]
 class TestToyotaSafetyBase(common.CarSafetyTest, common.LongitudinalAccelSafetyTest):
 
