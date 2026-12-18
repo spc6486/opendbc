@@ -1,6 +1,6 @@
 import unittest
 
-from opendbc.car import gen_empty_fingerprint
+from opendbc.car import Bus, gen_empty_fingerprint
 from opendbc.car.car_helpers import interfaces
 from opendbc.car.structs import CarParams
 from opendbc.car.toyota.values import CAR, Ecu, ToyotaFlags
@@ -84,6 +84,28 @@ class TestLexusIsSettings(unittest.TestCase):
     self.assertEqual(CP_SP.flags, ref_CP_SP.flags)
     self.assertEqual(CP_SP.safetyParam, ref_CP_SP.safetyParam)
     self.assertEqual(CP.flags & ToyotaFlags.HAS_BSM, ref_CP.flags & ToyotaFlags.HAS_BSM)
+
+  def test_upstream_enhanced_bsm_yields_to_lexus_is_bsm(self):
+    # upstream's toggle on an IS whose sensor answered: only the Lexus IS BSM (no session 0x60, one poller)
+    CP, CP_SP, ci = build(settings={"ToyotaEnhancedBsm": 1})
+    self.assertTrue(CP_SP.flags & ToyotaFlagsSP.LEXUS_IS_BSM)
+    self.assertTrue(CP_SP.safetyParam & ToyotaSafetyFlagsSP.LEXUS_IS_BSM)
+    self.assertFalse(CP_SP.flags & ToyotaFlagsSP.ENHANCED_BSM)
+    self.assertFalse(CP_SP.safetyParam & ToyotaSafetyFlagsSP.ENHANCED_BSM)
+    # with the Lexus IS BSM off (or no sensor), upstream's toggle works as upstream
+    for settings, sensor in (({"ToyotaEnhancedBsm": 1, "LexusIsEnhancedBsm": 0}, True), ({"ToyotaEnhancedBsm": 1}, False)):
+      CP, CP_SP, _ = build(settings=settings, bsm_sensor=sensor)
+      self.assertFalse(CP_SP.flags & ToyotaFlagsSP.LEXUS_IS_BSM)
+      self.assertTrue(CP_SP.flags & ToyotaFlagsSP.ENHANCED_BSM)
+      self.assertTrue(CP_SP.safetyParam & ToyotaSafetyFlagsSP.ENHANCED_BSM)
+
+  def test_parsers_with_both_bsm_flags(self):
+    # the car interface never sets both (precedence above); if both ever reach the parsers, DEBUG (0x758) is parsed once
+    # (a second entry raises "Duplicate Message Check: 1880" in CANParser)
+    CP, CP_SP, ci = build()
+    CP_SP.flags |= ToyotaFlagsSP.ENHANCED_BSM.value
+    parsers = type(ci.CS).get_can_parsers(CP, CP_SP)
+    self.assertTrue("DEBUG" in parsers[Bus.pt].vl_all)
 
   def test_other_toyota_unaffected(self):
     for settings in ({}, {k: 0 for k in FEATURES}):

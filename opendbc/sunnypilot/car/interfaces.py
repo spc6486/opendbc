@@ -219,3 +219,9 @@ def _initialize_toyota(CP: structs.CarParams, CP_SP: structs.CarParamsSP, params
       CP_SP.flags &= ~ToyotaFlagsSP.GEAR_PACKET_1HZ.value
     if int(params_dict.get("LexusIsEngageCancelGrace", 1)) == 0:
       CP_SP.flags &= ~ToyotaFlagsSP.ENGAGE_CANCEL_GRACE.value
+    # Lexus IS branch: with the Lexus IS BSM active, upstream's Enhanced BSM (ToyotaEnhancedBsm) stays off on this car:
+    # it would open the sensors' diagnostic session 0x60, which makes them light the mirror lamps for roadside objects,
+    # and poll the same sensors a second time. With the Lexus IS BSM turned off (LexusIsEnhancedBsm 0), it works as upstream
+    if CP_SP.flags & ToyotaFlagsSP.LEXUS_IS_BSM:
+      CP_SP.flags &= ~ToyotaFlagsSP.ENHANCED_BSM.value
+      CP_SP.safetyParam &= ~ToyotaSafetyFlagsSP.ENHANCED_BSM
