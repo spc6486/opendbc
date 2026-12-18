@@ -194,6 +194,8 @@ class TestToyotaSafetyBase(common.CarSafetyTest, common.LongitudinalAccelSafetyT
 
   def test_lexus_is_bsm(self):
     # Lexus IS branch: the Lexus IS BSM requests, only with UNSUPPORTED_DSU and LEXUS_IS_BSM, wherever 0x750 is in the TX list
+    if self.SAFETY_PARAM_SP & ToyotaSafetyFlagsSP.ENHANCED_BSM:
+      self.skipTest("upstream's Enhanced BSM allows its own requests (test_enhanced_bsm); both bits: test_lexus_is_bsm_with_upstream_bit")
     lexus_is_bsm = (self.SAFETY_PARAM_SP & LEXUS_IS_BSM_SP) == LEXUS_IS_BSM_SP and [0x750, 0] in self.TX_MSGS
     for controls_allowed in (False, True):
       self.safety.set_controls_allowed(controls_allowed)
@@ -209,6 +211,29 @@ class TestToyotaSafetyBase(common.CarSafetyTest, common.LongitudinalAccelSafetyT
                   b"\x41\x02\x10\x03\x00\x00\x00\x00", b"\x42\x02\x3e\x00\x00\x00\x00\x00",
                   b"\x41\x02\x11\x01\x00\x00\x00\x00", b"\x0f\x02\x10\x60\x00\x00\x00\x00"):
         self.assertFalse(self._tx(libsafety_py.make_CANPacket(0x750, 0, msg)), msg.hex())
+
+  def test_lexus_is_bsm_with_upstream_bit(self):
+    # Lexus IS branch: with both bits (not set together by the car interface, which clears upstream's on the Lexus IS),
+    # the panda allows exactly what upstream's Enhanced BSM alone allows: the Lexus IS reads are among its requests
+    addr_allowed = not self.SAFETY_PARAM & (ToyotaSafetyFlags.STOCK_LONGITUDINAL | ToyotaSafetyFlags.SECOC)
+    stock_long_bsm = bool(self.SAFETY_PARAM & ToyotaSafetyFlags.STOCK_LONGITUDINAL) and not self.SAFETY_PARAM & ToyotaSafetyFlags.SECOC
+    upstream_requests = [bytes([sensor]) + request for sensor in (0x41, 0x42)
+                         for request in (b"\x02\x10\x60\x00\x00\x00\x00", b"\x02\x10\x01\x00\x00\x00\x00",
+                                         b"\x02\x21\x69\x00\x00\x00\x00")]
+    try:
+      self.safety.set_current_safety_param_sp(self._safety_param_sp | LEXUS_IS_BSM_SP | ToyotaSafetyFlagsSP.ENHANCED_BSM)
+      self.safety.set_safety_hooks(self.SAFETY_MODEL, self.SAFETY_PARAM)
+      self.safety.init_tests()
+      for msg in upstream_requests:
+        self.assertEqual(addr_allowed or stock_long_bsm, self._tx(libsafety_py.make_CANPacket(0x750, 0, msg)), msg.hex())
+      tester_present = libsafety_py.make_CANPacket(0x750, 0, b"\x0F\x02\x3E\x00\x00\x00\x00\x00")
+      self.assertEqual(addr_allowed, self._tx(tester_present))
+      for msg in (b"\x40\x02\x21\x69\x00\x00\x00\x00", b"\x41\x02\x10\x03\x00\x00\x00\x00", b"\x41\x02\x21\x69\x01\x00\x00\x00"):
+        self.assertFalse(self._tx(libsafety_py.make_CANPacket(0x750, 0, msg)), msg.hex())
+    finally:
+      self.safety.set_current_safety_param_sp(self._safety_param_sp)
+      self.safety.set_safety_hooks(self.SAFETY_MODEL, self.SAFETY_PARAM)
+      self.safety.init_tests()
 
   def test_block_aeb(self):
     for controls_allowed in (True, False):
